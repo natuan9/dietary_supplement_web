@@ -12,7 +12,9 @@ import {
     User,
     Menu,
     X,
-    ChevronRight
+    ChevronRight,
+    Tags,
+    Settings
 } from 'lucide-react';
 
 export default function AdminLayout({
@@ -28,21 +30,21 @@ export default function AdminLayout({
     useEffect(() => {
         const checkUser = async () => {
             const { data: { session } } = await supabase.auth.getSession();
-            if (!session) {
+            if (!session && pathname !== '/admin/login') {
                 router.push('/admin/login');
             } else {
                 setLoading(false);
             }
         };
         checkUser();
-    }, [router]);
+    }, [router, pathname]);
 
     const handleLogout = async () => {
         await supabase.auth.signOut();
         router.push('/admin/login');
     };
 
-    if (loading) {
+    if (loading && pathname !== '/admin/login') {
         return (
             <div className="min-h-screen flex items-center justify-center bg-accent">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
@@ -50,10 +52,16 @@ export default function AdminLayout({
         );
     }
 
+    if (pathname === '/admin/login') {
+        return <>{children}</>;
+    }
+
     const navItems = [
         { name: 'Tổng quan', href: '/admin/dashboard', icon: LayoutDashboard },
+        { name: 'Danh mục', href: '/admin/categories', icon: Tags },
         { name: 'Sản phẩm', href: '/admin/products', icon: Package },
         { name: 'Bài viết Blog', href: '/admin/blogs', icon: FileText },
+        { name: 'Cấu hình', href: '/admin/settings', icon: Settings },
     ];
 
     return (
@@ -61,10 +69,10 @@ export default function AdminLayout({
             {/* Sidebar for Desktop */}
             <aside className="hidden md:flex flex-col w-64 bg-secondary text-white">
                 <div className="p-6">
-                    <h2 className="text-xl font-bold text-primary flex items-center gap-2">
-                        Wellness AI
+                    <h2 className="text-xl font-black text-primary flex items-center gap-2 uppercase tracking-tight">
+                        VITA-CARE
                     </h2>
-                    <p className="text-xs text-gray-400 mt-1 uppercase tracking-widest">Administrator</p>
+                    <p className="text-xs text-gray-400 mt-1 uppercase tracking-widest font-bold">Administrator</p>
                 </div>
 
                 <nav className="flex-1 px-4 py-4 space-y-1">
@@ -73,8 +81,8 @@ export default function AdminLayout({
                             key={item.href}
                             href={item.href}
                             className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${pathname === item.href
-                                    ? 'bg-primary text-white shadow-md'
-                                    : 'text-gray-400 hover:bg-white/5 hover:text-white'
+                                ? 'bg-primary text-white shadow-md'
+                                : 'text-gray-400 hover:bg-white/5 hover:text-white'
                                 }`}
                         >
                             <item.icon size={20} />
@@ -103,7 +111,7 @@ export default function AdminLayout({
                     <button onClick={() => setSidebarOpen(true)} className="p-2 text-secondary">
                         <Menu size={24} />
                     </button>
-                    <span className="font-bold text-secondary">Wellness AI Admin</span>
+                    <span className="font-black text-secondary uppercase tracking-tight">VITA-CARE Admin</span>
                     <div className="w-10 h-10 rounded-full bg-accent flex items-center justify-center">
                         <User size={20} className="text-secondary" />
                     </div>
@@ -115,7 +123,7 @@ export default function AdminLayout({
                         <div className="fixed inset-0 bg-black/50" onClick={() => setSidebarOpen(false)}></div>
                         <aside className="fixed inset-y-0 left-0 w-64 bg-secondary text-white flex flex-col z-50">
                             <div className="p-6 flex items-center justify-between">
-                                <h2 className="text-xl font-bold text-primary">Wellness AI</h2>
+                                <h2 className="text-xl font-black text-primary uppercase tracking-tight">VITA-CARE</h2>
                                 <button onClick={() => setSidebarOpen(false)} className="text-gray-400 hover:text-white">
                                     <X size={24} />
                                 </button>

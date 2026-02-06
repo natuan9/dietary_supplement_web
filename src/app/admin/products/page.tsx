@@ -2,27 +2,27 @@
 
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Plus, Edit, Trash2, ExternalLink, Loader2, Package } from 'lucide-react';
+import { Plus, Edit, Trash2, ExternalLink, Loader2, Package, Star } from 'lucide-react';
 import Link from 'next/link';
 
 export default function ProductsAdminPage() {
     const [products, setProducts] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        fetchProducts();
-    }, []);
-
     const fetchProducts = async () => {
         setLoading(true);
         const { data, error } = await supabase
             .from('products')
-            .select('*')
+            .select('*, categories(name)')
             .order('name');
 
         if (data) setProducts(data);
         setLoading(false);
     };
+
+    useEffect(() => {
+        fetchProducts();
+    }, []);
 
     const deleteProduct = async (id: string) => {
         if (!confirm('Bạn có chắc chắn muốn xóa sản phẩm này?')) return;
@@ -53,67 +53,86 @@ export default function ProductsAdminPage() {
                 </Link>
             </div>
 
-            <div className="bg-white rounded-xl border border-border-custom shadow-sm overflow-hidden text-secondary">
+            <div className="bg-white rounded-3xl border border-gray-100 shadow-xl shadow-secondary/5 overflow-hidden text-secondary">
                 {loading ? (
-                    <div className="p-20 flex flex-col items-center justify-center text-gray-400">
-                        <Loader2 className="animate-spin mb-2" size={32} />
-                        <p>Đang tải danh sách...</p>
+                    <div className="p-32 flex flex-col items-center justify-center text-gray-400">
+                        <Loader2 className="animate-spin mb-4" size={48} />
+                        <p className="font-bold uppercase tracking-widest text-xs">Đang đồng bộ dữ liệu...</p>
                     </div>
                 ) : products.length === 0 ? (
-                    <div className="p-20 flex flex-col items-center justify-center text-gray-400">
-                        <Package size={48} className="mb-4 opacity-20" />
-                        <p>Chưa có sản phẩm nào. Hãy thêm sản phẩm đầu tiên!</p>
+                    <div className="p-32 flex flex-col items-center justify-center text-gray-400">
+                        <Package size={64} className="mb-6 opacity-10" />
+                        <p className="text-xl font-bold text-secondary">Kho hàng trống</p>
+                        <p className="text-sm">Hãy bắt đầu thêm sản phẩm mới ngay!</p>
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left">
-                            <thead className="bg-gray-50 border-b border-border-custom">
-                                <tr>
-                                    <th className="px-6 py-4 font-bold text-sm">Hình ảnh</th>
-                                    <th className="px-6 py-4 font-bold text-sm">Tên sản phẩm</th>
-                                    <th className="px-6 py-4 font-bold text-sm">Giá</th>
-                                    <th className="px-6 py-4 font-bold text-sm">Danh mục</th>
-                                    <th className="px-6 py-4 font-bold text-sm">Zalo Link</th>
-                                    <th className="px-6 py-4 font-bold text-sm text-right">Thao tác</th>
+                        <table className="w-full text-left border-collapse">
+                            <thead>
+                                <tr className="border-b border-gray-50">
+                                    <th className="px-8 py-6 font-bold text-[10px] uppercase tracking-widest text-gray-400">Sản phẩm</th>
+                                    <th className="px-8 py-6 font-bold text-[10px] uppercase tracking-widest text-gray-400">Giá bán</th>
+                                    <th className="px-8 py-6 font-bold text-[10px] uppercase tracking-widest text-gray-400">Danh mục</th>
+                                    <th className="px-8 py-6 font-bold text-[10px] uppercase tracking-widest text-gray-400">Trạng thái</th>
+                                    <th className="px-8 py-6 font-bold text-[10px] uppercase tracking-widest text-gray-400 text-right">Thao tác</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-border-custom">
+                            <tbody className="divide-y divide-gray-50">
                                 {products.map((product) => (
-                                    <tr key={product.id} className="hover:bg-accent/50 transition-colors">
-                                        <td className="px-6 py-4">
-                                            {product.image_url ? (
-                                                <img src={product.image_url} alt={product.name} className="w-12 h-12 rounded-lg object-cover border border-border-custom bg-white" />
-                                            ) : (
-                                                <div className="w-12 h-12 rounded-lg bg-gray-100 flex items-center justify-center border border-border-custom">
-                                                    <Package size={20} className="text-gray-300" />
+                                    <tr key={product.id} className="hover:bg-accent/20 transition-colors group">
+                                        <td className="px-8 py-6">
+                                            <div className="flex items-center gap-4">
+                                                <div className="w-16 h-16 rounded-2xl overflow-hidden bg-accent/30 border border-gray-100 shrink-0">
+                                                    {product.image_url ? (
+                                                        <img src={product.image_url} alt={product.name} className="w-full h-full object-contain p-2" />
+                                                    ) : (
+                                                        <div className="w-full h-full flex items-center justify-center">
+                                                            <Package size={24} className="text-gray-200" />
+                                                        </div>
+                                                    )}
                                                 </div>
-                                            )}
+                                                <div className="space-y-1">
+                                                    <p className="font-bold text-secondary group-hover:text-primary transition-colors">{product.name}</p>
+                                                    <p className="text-[10px] text-gray-300 font-bold uppercase tracking-widest">ID: {product.id.slice(0, 8)}</p>
+                                                </div>
+                                            </div>
                                         </td>
-                                        <td className="px-6 py-4 font-medium">{product.name}</td>
-                                        <td className="px-6 py-4">{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(product.price)}</td>
-                                        <td className="px-6 py-4">
-                                            <span className="px-2 py-1 bg-accent text-secondary text-xs font-bold rounded-md">
-                                                {product.category || 'Chưa phân loại'}
+                                        <td className="px-8 py-6 font-bold text-secondary">
+                                            {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(product.price)}
+                                        </td>
+                                        <td className="px-8 py-6">
+                                            <span className="px-3 py-1 bg-accent text-secondary text-[10px] font-bold rounded-lg uppercase tracking-widest">
+                                                {(product.categories as any)?.name || 'N/A'}
                                             </span>
                                         </td>
-                                        <td className="px-6 py-4">
-                                            {product.zalo_link && (
-                                                <a href={product.zalo_link} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:text-blue-700">
-                                                    <ExternalLink size={16} />
-                                                </a>
+                                        <td className="px-8 py-6 flex flex-col gap-2">
+                                            {product.is_active ? (
+                                                <span className="inline-flex items-center px-3 py-1 bg-primary/10 text-primary text-[10px] font-bold rounded-lg uppercase tracking-widest w-fit">
+                                                    Đang bán (Active)
+                                                </span>
+                                            ) : (
+                                                <span className="inline-flex items-center px-3 py-1 bg-red-50 text-red-500 text-[10px] font-bold rounded-lg uppercase tracking-widest w-fit">
+                                                    Dừng bán (Inactive)
+                                                </span>
+                                            )}
+                                            {product.is_featured && (
+                                                <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-amber-500 text-[10px] font-bold rounded-lg uppercase tracking-widest w-fit">
+                                                    <Star size={10} fill="currentColor" />
+                                                    Nổi bật
+                                                </span>
                                             )}
                                         </td>
-                                        <td className="px-6 py-4 text-right">
-                                            <div className="flex items-center justify-end gap-2">
+                                        <td className="px-8 py-6 text-right">
+                                            <div className="flex items-center justify-end gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
                                                 <Link
                                                     href={`/admin/products/edit/${product.id}`}
-                                                    className="p-2 text-gray-500 hover:bg-gray-100 rounded-lg transition-colors"
+                                                    className="w-10 h-10 flex items-center justify-center bg-white border border-gray-100 rounded-xl text-gray-400 hover:text-primary hover:border-primary hover:shadow-lg transition-all"
                                                 >
                                                     <Edit size={18} />
                                                 </Link>
                                                 <button
                                                     onClick={() => deleteProduct(product.id)}
-                                                    className="p-2 text-gray-500 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                                    className="w-10 h-10 flex items-center justify-center bg-white border border-gray-100 rounded-xl text-gray-400 hover:text-red-500 hover:border-red-500 hover:shadow-lg transition-all"
                                                 >
                                                     <Trash2 size={18} />
                                                 </button>

@@ -37,8 +37,8 @@ export default function AdminLogin() {
                     <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 rounded-full mb-4">
                         <LogIn className="w-8 h-8 text-primary" />
                     </div>
-                    <h1 className="text-2xl font-bold text-secondary">Admin Login</h1>
-                    <p className="text-gray-500 text-sm">Wellness AI Management Portal</p>
+                    <h1 className="text-2xl font-black text-secondary uppercase tracking-tight">VITA-CARE</h1>
+                    <p className="text-gray-500 text-sm font-bold uppercase tracking-widest">Management Portal</p>
                 </div>
 
                 <form onSubmit={handleLogin} className="space-y-6">
@@ -50,7 +50,7 @@ export default function AdminLogin() {
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             className="w-full px-4 py-2 rounded-lg border border-border-custom focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
-                            placeholder="admin@wellnessai.vn"
+                            placeholder="admin@vitacare.vn"
                         />
                     </div>
                     <div>

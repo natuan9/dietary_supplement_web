@@ -3,8 +3,11 @@
 import { useState, useEffect, use } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
-import { Save, Loader2, ArrowLeft, Image as ImageIcon } from 'lucide-react';
+import { Save, Loader2, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import MultiImageUpload from '@/components/admin/MultiImageUpload';
+import Toggle from '@/components/admin/Toggle';
+import RichTextEditor from '@/components/admin/RichTextEditor';
 
 export default function ProductFormPage({ params }: { params: Promise<{ id?: string }> }) {
     const resolvedParams = use(params);
@@ -15,17 +18,41 @@ export default function ProductFormPage({ params }: { params: Promise<{ id?: str
         name: '',
         description: '',
         price: '',
-        category: '',
+        category_id: '',
         image_url: '',
-        zalo_link: 'https://zalo.me/your_phone',
+        images: [] as string[],
         is_featured: false,
+        is_active: true,
+        // Technical Specs
+        dosage_form: '',
+        specifications: '',
+        manufacturer: '',
+        country_of_origin: '',
+        ingredients: '',
+        expiry_date: '',
+        // Detailed Content
+        detailed_description: '',
+        composition: '',
+        uses: '',
+        usage: '',
+        side_effects: '',
+        notes: '',
+        storage: '',
     });
+
+    const [categories, setCategories] = useState<any[]>([]);
 
     const [loading, setLoading] = useState(false);
     const [fetching, setFetching] = useState(isEditing);
     const router = useRouter();
 
     useEffect(() => {
+        const fetchCategories = async () => {
+            const { data } = await supabase.from('categories').select('*').order('name');
+            if (data) setCategories(data);
+        };
+        fetchCategories();
+
         if (isEditing) {
             const fetchProduct = async () => {
                 const { data, error } = await supabase
@@ -38,6 +65,7 @@ export default function ProductFormPage({ params }: { params: Promise<{ id?: str
                     setFormData({
                         ...data,
                         price: data.price.toString(),
+                        category_id: data.category_id || '',
                     });
                 }
                 setFetching(false);
@@ -62,6 +90,7 @@ export default function ProductFormPage({ params }: { params: Promise<{ id?: str
         if (!error) {
             router.push('/admin/products');
         } else {
+            console.error(error);
             alert(error.message);
             setLoading(false);
         }
@@ -86,7 +115,24 @@ export default function ProductFormPage({ params }: { params: Promise<{ id?: str
                 </h1>
             </div>
 
-            <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-border-custom shadow-sm p-6 md:p-8 space-y-6">
+            <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-border-custom shadow-sm p-6 md:p-8 space-y-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pb-6 border-b border-border-custom">
+                    <Toggle
+                        id="is_active"
+                        label="Sản phẩm đang kinh doanh"
+                        description={formData.is_active ? "Khách hàng có thể nhìn thấy sản phẩm này" : "Sản phẩm sẽ bị ẩn khỏi cửa hàng"}
+                        checked={formData.is_active}
+                        onChange={(checked) => setFormData({ ...formData, is_active: checked })}
+                    />
+                    <Toggle
+                        id="is_featured"
+                        label="Sản phẩm nổi bật"
+                        description={formData.is_featured ? "Sẽ hiển thị ở mục Sản phẩm nổi bật" : "Sản phẩm thông thường"}
+                        checked={formData.is_featured}
+                        onChange={(checked) => setFormData({ ...formData, is_featured: checked })}
+                    />
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
                         <label className="text-sm font-bold text-secondary">Tên sản phẩm *</label>
@@ -101,14 +147,18 @@ export default function ProductFormPage({ params }: { params: Promise<{ id?: str
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-sm font-bold text-secondary">Danh mục</label>
-                        <input
-                            type="text"
-                            value={formData.category}
-                            onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                            className="w-full px-4 py-2 rounded-lg border border-border-custom focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
-                            placeholder="Vd: Vitamins, Giảm cân..."
-                        />
+                        <label className="text-sm font-bold text-secondary">Danh mục *</label>
+                        <select
+                            required
+                            value={formData.category_id}
+                            onChange={(e) => setFormData({ ...formData, category_id: e.target.value })}
+                            className="w-full px-4 py-2 rounded-lg border border-border-custom focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all appearance-none bg-white"
+                        >
+                            <option value="">Chọn danh mục</option>
+                            {categories.map((cat) => (
+                                <option key={cat.id} value={cat.id}>{cat.name}</option>
+                            ))}
+                        </select>
                     </div>
 
                     <div className="space-y-2">
@@ -122,63 +172,77 @@ export default function ProductFormPage({ params }: { params: Promise<{ id?: str
                             placeholder="450000"
                         />
                     </div>
-
-                    <div className="space-y-2">
-                        <label className="text-sm font-bold text-secondary">Zalo Link *</label>
-                        <input
-                            type="url"
-                            required
-                            value={formData.zalo_link}
-                            onChange={(e) => setFormData({ ...formData, zalo_link: e.target.value })}
-                            className="w-full px-4 py-2 rounded-lg border border-border-custom focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
-                            placeholder="https://zalo.me/..."
-                        />
-                    </div>
                 </div>
 
-                <div className="space-y-2">
-                    <label className="text-sm font-bold text-secondary">URL Hình ảnh</label>
-                    <div className="flex gap-4">
-                        <div className="flex-1">
+                <div className="space-y-4 pt-6 border-t border-border-custom">
+                    <h3 className="text-lg font-bold text-secondary">Hình ảnh & Truyền thông</h3>
+                    <MultiImageUpload
+                        images={formData.images}
+                        onChange={(urls) => setFormData({
+                            ...formData,
+                            images: urls,
+                            image_url: urls[0] || '' // Sync main image_url with first image
+                        })}
+                    />
+                </div>
+
+                <div className="space-y-4 pt-6 border-t border-border-custom">
+                    <h3 className="text-lg font-bold text-secondary">Thông số kỹ thuật</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {[
+                            { id: 'dosage_form', label: 'Dạng bào chế', placeholder: 'Vd: Viên nén, Siro...' },
+                            { id: 'specifications', label: 'Quy cách', placeholder: 'Vd: Hộp 30 viên' },
+                            { id: 'manufacturer', label: 'Nhà sản xuất', placeholder: 'Vd: Pfizer' },
+                            { id: 'country_of_origin', label: 'Nước sản xuất', placeholder: 'Vd: Mỹ' },
+                            { id: 'expiry_date', label: 'Hạn sử dụng', placeholder: 'Vd: 36 tháng kể từ ngày sản xuất' },
+                        ].map((field) => (
+                            <div key={field.id} className="space-y-2">
+                                <label className="text-sm font-bold text-secondary">{field.label}</label>
+                                <input
+                                    type="text"
+                                    value={(formData as any)[field.id]}
+                                    onChange={(e) => setFormData({ ...formData, [field.id]: e.target.value })}
+                                    className="w-full px-4 py-2 rounded-lg border border-border-custom focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
+                                    placeholder={field.placeholder}
+                                />
+                            </div>
+                        ))}
+                        <div className="space-y-2 md:col-span-2">
+                            <label className="text-sm font-bold text-secondary">Thành phần (Tóm tắt)</label>
                             <input
                                 type="text"
-                                value={formData.image_url}
-                                onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
+                                value={formData.ingredients}
+                                onChange={(e) => setFormData({ ...formData, ingredients: e.target.value })}
                                 className="w-full px-4 py-2 rounded-lg border border-border-custom focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
-                                placeholder="https://example.com/image.jpg"
+                                placeholder="Vd: Vitamin C 500mg, Kẽm 10mg..."
                             />
                         </div>
-                        {formData.image_url && (
-                            <div className="w-12 h-12 rounded-lg overflow-hidden border border-border-custom">
-                                <img src={formData.image_url} alt="Preview" className="w-full h-full object-cover" />
-                            </div>
-                        )}
                     </div>
                 </div>
 
-                <div className="space-y-2">
-                    <label className="text-sm font-bold text-secondary">Mô tả sản phẩm</label>
-                    <textarea
-                        rows={4}
-                        value={formData.description}
-                        onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                        className="w-full px-4 py-2 rounded-lg border border-border-custom focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
-                        placeholder="Thông tin chi tiết về sản phẩm, công dụng, thành phần..."
-                    />
+                <div className="space-y-6 pt-6 border-t border-border-custom">
+                    <h3 className="text-lg font-bold text-secondary">Nội dung chi tiết</h3>
+
+                    {[
+                        { id: 'detailed_description', label: 'Mô tả chi tiết' },
+                        { id: 'composition', label: 'Thành phần chi tiết' },
+                        { id: 'uses', label: 'Công dụng' },
+                        { id: 'usage', label: 'Cách dùng' },
+                        { id: 'side_effects', label: 'Tác dụng phụ' },
+                        { id: 'notes', label: 'Lưu ý' },
+                        { id: 'storage', label: 'Bảo quản' },
+                    ].map((field) => (
+                        <div key={field.id} className="space-y-3">
+                            <label className="text-sm font-bold text-secondary">{field.label}</label>
+                            <RichTextEditor
+                                content={(formData as any)[field.id]}
+                                onChange={(content) => setFormData({ ...formData, [field.id]: content })}
+                                placeholder={`Nhập nội dung ${field.label.toLowerCase()}...`}
+                            />
+                        </div>
+                    ))}
                 </div>
 
-                <div className="flex items-center gap-3">
-                    <input
-                        type="checkbox"
-                        id="is_featured"
-                        checked={formData.is_featured}
-                        onChange={(e) => setFormData({ ...formData, is_featured: e.target.checked })}
-                        className="w-5 h-5 accent-primary rounded cursor-pointer"
-                    />
-                    <label htmlFor="is_featured" className="text-sm font-bold text-secondary cursor-pointer">
-                        Hiển thị là sản phẩm nổi bật trên trang chủ
-                    </label>
-                </div>
 
                 <div className="pt-6 border-t border-border-custom flex gap-4">
                     <button
